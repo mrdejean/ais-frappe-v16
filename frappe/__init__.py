@@ -30,7 +30,7 @@ from typing import (
 	Union,
 )
 
-import orjson
+import meteorjson as orjson
 from werkzeug.datastructures import Headers
 
 import frappe
