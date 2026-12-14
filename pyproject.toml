@@ -55,7 +55,8 @@ dependencies = [
     "oauthlib~=4.0.0",
     "openpyxl~=3.1.5",
     "xlsxwriter~=3.2.9",
-    "orjson~=3.11.5",
+    # Temporary API-compatible security fork; reassess before support ends 2027-05-31.
+    "meteorjson==3.13.0",
     "passlib~=1.7.4",
     "phonenumbers~=9.0.23",
     "premailer~=3.10.0",

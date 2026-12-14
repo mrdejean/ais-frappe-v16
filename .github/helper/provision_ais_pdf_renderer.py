@@ -19,15 +19,15 @@ import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
-VERSION = "158.0.8127.107"
+VERSION = "159.0.8154.59"
 INDEX_URL = (
 	"https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
 )
 DOWNLOAD_URL = (
 	f"https://storage.googleapis.com/chrome-for-testing-public/{VERSION}/linux64/chrome-linux64.zip"
 )
-ARCHIVE_SHA256 = "6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7"
-EXECUTABLE_SHA256 = "eb4d6471bafd4eef111ec65b930be80dbd9543d10fd9bfcc7909914a61ab5058"
+ARCHIVE_SHA256 = "90a50ae501264dcba9ebacf3986475a8ca4fc42c455d06e431da85bea4cca423"
+EXECUTABLE_SHA256 = "e357836ae85a62af3f1c6fcbfaed34d3542b337119ed9d98f8ea060ae14c8636"
 RELATIVE_ROOT = Path("ais-pdf-renderers") / VERSION
 EXECUTABLE = Path("chrome-linux64/chrome")
 ARCHIVE_NAME = "reviewed-download.zip"

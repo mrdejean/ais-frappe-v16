@@ -1,7 +1,7 @@
 import time
 from contextlib import suppress
 
-from orjson import JSONDecodeError
+from meteorjson import JSONDecodeError
 
 import frappe
 
