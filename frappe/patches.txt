@@ -246,7 +246,6 @@ frappe.patches.v16_0.switch_default_sort_order
 frappe.integrations.doctype.oauth_client.patches.set_default_allowed_role_in_oauth_client
 frappe.patches.v16_0.add_app_launcher_in_navbar_settings
 frappe.patches.v16_0.move_role_desk_settings_to_user
-frappe.printing.doctype.print_format.patches.sets_wkhtmltopdf_as_default_for_pdf_generator_field
 frappe.patches.v14_0.fix_user_settings_collation
 execute:frappe.call("frappe.core.doctype.system_settings.system_settings.sync_system_settings")
 frappe.patches.v15_0.migrate_to_utm
@@ -331,3 +330,4 @@ frappe.patches.v17_0.convert_user_restrict_ip_to_cidr
 frappe.patches.v17_0.set_owner_of_contacts_linked_to_users
 frappe.patches.v16_0.seed_naming_rule_series
 frappe.patches.v17_0.add_reference_index_to_integration_request
+frappe.patches.v16_0.ais_inventory_and_switch_legacy_pdf_renderers

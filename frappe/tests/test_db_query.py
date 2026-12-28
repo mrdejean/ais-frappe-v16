@@ -711,22 +711,16 @@ class TestDBQuery(IntegrationTestCase):
 		# user permission for only one root folder
 		add_user_permission("Nested DocType", "Level 1 A", "test2@example.com")
 
-		from frappe.core.page.permission_manager.permission_manager import update
-
-		# to avoid if_owner filter
-		update("Nested DocType", "All", 0, "if_owner", 0)
-
 		with self.set_user("test2@example.com"):
+			# The synthetic DocType's fixture grants read to All without an owner filter.
+			# User Permission, rather than a missing role grant, must decide which nodes appear.
+			self.assertTrue(frappe.has_permission("Nested DocType", "read"))
 			data = DatabaseQuery("Nested DocType").execute()
 
-		# children of root folder (for which we added user permission) should be accessible
-		self.assertTrue({"name": "Level 2 A"} in data)
-		self.assertTrue({"name": "Level 2 A"} in data)
-
-		# other folders should not be accessible
-		self.assertFalse({"name": "Level 1 B"} in data)
-		self.assertFalse({"name": "Level 2 B"} in data)
-		update("Nested DocType", "All", 0, "if_owner", 1)
+		# Both the node and its parent link are subject to user permissions.
+		# Level 1 A links to the ungranted Root, whereas its descendants have
+		# permitted parents. Neither the ancestor nor the other branch may leak.
+		self.assertCountEqual(data, [{"name": "Level 2 A"}, {"name": "Level 3 A"}])
 
 	def test_filter_sanitizer(self):
 		self.assertRaises(
@@ -1840,7 +1834,7 @@ def create_nested_doctype():
 			"custom": 1,
 			"autoname": "Prompt",
 			"fields": [{"label": "Description", "fieldname": "description"}],
-			"permissions": [{"role": "Blogger"}],
+			"permissions": [{"role": "All", "read": 1}],
 		}
 	).insert()
 

@@ -60,6 +60,7 @@ runs:
     run: |
       # Check for valid Python & Merge Conflicts
       python -m compileall -q -f "${GITHUB_WORKSPACE}/frappe-src"
+      python "${GITHUB_WORKSPACE}/frappe-src/.github/helper/check_ais_removed_imports.py" "${GITHUB_WORKSPACE}/frappe-src"
       if grep -lr --exclude-dir=node_modules "^<<<<<<< " "${GITHUB_WORKSPACE}/frappe-src"
           then echo "Found merge conflicts"
           exit 1
@@ -95,19 +96,20 @@ runs:
 
   - shell: bash -e {0}
     run: |
-      # Add the PostgreSQL apt repository
+      # Add the PostgreSQL apt repository using the reviewed key.
+
+      PGDG_KEY_PATH="${RUNNER_TEMP}/ais-pgdg.asc"
+      curl --fail --location --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$PGDG_KEY_PATH"
+      PGDG_FINGERPRINT="$(gpg --batch --show-keys --with-colons "$PGDG_KEY_PATH" | awk -F: '$1 == "fpr" { print $10; exit }')"
+      test "$PGDG_FINGERPRINT" = "B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8"
       sudo install -d /usr/share/postgresql-common/pgdg
-      sudo curl -fsSL --retry 3 --retry-all-errors -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
-      echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-      sudo apt-get -qq update
+      sudo install -m 0644 "$PGDG_KEY_PATH" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+      sudo sh -c 'echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
 
-  - shell: bash -e {0}
-    run: echo "APT_PACKAGES=libcups2-dev redis-server mariadb-client libmariadb-dev postgresql-client-18 libpq-dev fontconfig libjpeg-turbo8 xfonts-75dpi xfonts-base" >> $GITHUB_ENV
-
-  - name: Install System Dependencies
-    uses: awalsh128/cache-apt-pkgs-action@v1.6.3
-    with:
-      packages: ${{ env.APT_PACKAGES }}
+      sudo apt-get update -qq
+      sudo apt-get install -y -qq libcups2-dev redis-server mariadb-client libmariadb-dev postgresql-client-18 libpq-dev fontconfig libjpeg-turbo8 xfonts-75dpi xfonts-base
+      echo "/usr/lib/postgresql/18/bin" >> $GITHUB_PATH
+      echo "APT_PACKAGES=libcups2-dev redis-server mariadb-client libmariadb-dev postgresql-client-18 libpq-dev fontconfig libjpeg-turbo8 xfonts-75dpi xfonts-base" >> $GITHUB_ENV
 
   - shell: bash -e {0}
     run: |
@@ -116,12 +118,6 @@ runs:
         sudo apt-get install -y -qq --fix-missing $APT_PACKAGES
       fi
 
-  - shell: bash -e {0}
-    run: |
-      # Install wkhtmltopdf
-      echo "/usr/lib/postgresql/18/bin" >> $GITHUB_PATH
-      curl -fsSL --retry 3 --retry-all-errors -o /tmp/wkhtmltox.deb https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
-      sudo apt-get -qq install -y --no-install-recommends /tmp/wkhtmltox.deb
 
   - shell: bash -e {0}
     run: |
@@ -224,6 +220,20 @@ runs:
 
       end_time=$(date +%s)
       echo -e "\033[33mCreate Site: $((end_time - start_time)) seconds\033[0m"
+
+  - name: Provision reviewed native CI PDF renderer
+    shell: bash -e {0}
+    env:
+      CI: "Yes"
+      AIS_PDFKIT_FREE_PROTOTYPE: "Yes"
+    run: |
+      # Explicit opt-in applies only to this disposable native test job.
+      echo "AIS_PDFKIT_FREE_PROTOTYPE=Yes" >> "$GITHUB_ENV"
+      env/bin/python apps/frappe/.github/helper/provision_ais_pdf_renderer.py
+      renderer="$(env/bin/python -c 'import json, os; from pathlib import Path; print(json.loads((Path(os.environ["RUNNER_TEMP"]) / "ais-native-renderer-proof.json").read_text())["path"])')"
+      bench set-config -g chromium_path "$renderer"
+      echo "AIS_CHROMIUM_PATH=$renderer" >> "$GITHUB_ENV"
+      env/bin/python -c 'import json, os; from pathlib import Path; print("AIS_CHROMIUM_VERSION=" + json.loads((Path(os.environ["RUNNER_TEMP"]) / "ais-native-renderer-proof.json").read_text())["version"])' >> "$GITHUB_ENV"
 
   - shell: bash -e {0}
     run: |

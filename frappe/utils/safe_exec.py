@@ -12,7 +12,7 @@ from itertools import chain
 from types import FunctionType, MethodType, ModuleType
 from typing import TYPE_CHECKING, Any
 
-import orjson
+import meteorjson as orjson
 import RestrictedPython.Guards
 from RestrictedPython import PrintCollector, compile_restricted, safe_globals
 from RestrictedPython.transformer import RestrictingNodeTransformer
@@ -883,7 +883,7 @@ def check_safe_sql_query(query: str, throw: bool = True) -> bool:
 	query = query.strip().lower()
 	whitelisted_statements = ("select", "explain")
 
-	if re.search(r"\binto\s+(outfile|dumpfile)\b", query) or not (
+	if re.search(r"outfile|dumpfile", query) or not (
 		query.startswith(whitelisted_statements)
 		or (query.startswith("with") and frappe.db.db_type == "mariadb")
 	):

@@ -3,6 +3,7 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.doctype.test_doctype import new_doctype
 from frappe.tests import IntegrationTestCase
+from frappe.utils.print_format import report_to_pdf
 from frappe.www.printview import get_html_and_style
 
 EXTRA_TEST_RECORD_DEPENDENCIES = ["User"]
@@ -77,9 +78,7 @@ class PrintViewTest(IntegrationTestCase):
 		# cancelled doc can't be printed by default
 		self.assertRaises(frappe.PermissionError, frappe.attach_print, doc.doctype, doc.name)
 
-	def test_report_pdf_allows_domains_added_with_ssl_certificate(self):
-		from frappe.utils.pdf import _pdf_bypass_proxy_hosts
-
+	def test_report_pdf_does_not_allow_additional_request_origins(self):
 		domains = [
 			"plain.example.com",
 			{
@@ -88,11 +87,19 @@ class PrintViewTest(IntegrationTestCase):
 				"ssl_certificate_key": "/etc/ssl/secure.key",
 			},
 		]
-		with patch.dict(frappe.conf, {"domains": domains}):
-			bypass_hosts = _pdf_bypass_proxy_hosts()
+		with (
+			patch.dict(frappe.conf, {"domains": domains}),
+			patch("frappe.utils.print_format.get_pdf", return_value=b"pdf") as get_pdf,
+			patch.object(frappe.local, "response", frappe._dict()),
+		):
+			report_to_pdf("<p>Report</p>")
 
-		self.assertIn("plain.example.com", bypass_hosts)
-		self.assertIn("secure.example.com", bypass_hosts)
+		# Alternate-domain metadata must not grant network access to the guarded renderer.
+		options = get_pdf.call_args.args[1]
+		self.assertTrue(options["block-external-requests"])
+		self.assertNotIn("proxy", options)
+		self.assertNotIn("bypass-proxy-for", options)
+		self.assertTrue(get_pdf.call_args.kwargs["smart_shrinking"])
 
 	def test_preview_from_form_values_sees_native_types(self):
 		doctype = new_doctype(
@@ -402,22 +409,19 @@ class PrintViewTest(IntegrationTestCase):
 
 		self.assertIn("padding: 10mm 0 20mm 0;", out["page_style"])
 
-	def test_wkhtmltopdf_preview_sheet_uses_the_print_format_class_margins(self):
+	def test_wkhtmltopdf_preview_sheet_rejects_unavailable_renderer(self):
+		# Chrome margin behavior is exercised by the adjacent preview-sheet tests.
 		note = frappe.get_doc(doctype="Note", title=frappe.generate_hash(), public=1).insert()
-		print_format = frappe.get_doc(
-			doctype="Print Format",
-			name=frappe.generate_hash(),
-			doc_type="Note",
-			custom_format=1,
-			print_format_type="Jinja",
-			pdf_generator="wkhtmltopdf",
-			html="<style>.print-format { margin-left: 0mm; margin-right: 0mm; margin-top: 10mm; }</style>",
-		).insert()
-
-		with self.set_user("test@example.com"):
-			out = get_html_and_style(doc="Note", name=note.name, print_format=print_format.name)
-
-		self.assertIn("padding: 10mm 0 15mm 0;", out["page_style"])
+		with self.assertRaisesRegex(frappe.ValidationError, "This renderer is unavailable"):
+			frappe.get_doc(
+				doctype="Print Format",
+				name=frappe.generate_hash(),
+				doc_type=note.doctype,
+				custom_format=1,
+				print_format_type="Jinja",
+				pdf_generator="wkhtmltopdf",
+				html="<style>.print-format { margin-left: 0mm; margin-right: 0mm; margin-top: 10mm; }</style>",
+			).insert()
 
 	def test_before_print_runs_in_builder_renderer(self):
 		from frappe.utils.print_format_generator import PrintFormatGenerator

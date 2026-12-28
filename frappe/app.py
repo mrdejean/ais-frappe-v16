@@ -5,7 +5,7 @@ import functools
 import logging
 import os
 
-import orjson
+import meteorjson as orjson
 from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.middleware.shared_data import SharedDataMiddleware

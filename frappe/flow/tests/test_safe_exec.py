@@ -3,7 +3,7 @@
 
 from unittest.mock import patch
 
-import orjson
+import meteorjson as orjson
 
 import frappe
 from frappe.flow.utils.safe_exec import get_flow_safe_globals, safe_exec

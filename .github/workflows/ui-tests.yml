@@ -113,19 +113,19 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: ""
         run: |
-          cd ${GITHUB_WORKSPACE}/apps/${{ github.event.repository.name }}/studio/frontend
+          cd ${GITHUB_WORKSPACE}/apps/frappe/studio/frontend
           yarn cypress install
 
       # node --test alone: the vite plugins run in node and need no site
       - name: Run Vite Plugin Tests
         run: |
-          cd ${GITHUB_WORKSPACE}/apps/${{ github.event.repository.name }}/studio/frontend
+          cd ${GITHUB_WORKSPACE}/apps/frappe/studio/frontend
           yarn test:node
 
       # the data-source specs call the test site through the dev server's proxy
       - name: Run Component Tests
         run: |
-          cd ${GITHUB_WORKSPACE}/apps/${{ github.event.repository.name }}/studio/frontend
+          cd ${GITHUB_WORKSPACE}/apps/frappe/studio/frontend
           yarn test:cypress
 
       - name: Upload Cypress screenshots
@@ -133,7 +133,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cypress-screenshots
-          path: apps/${{ github.event.repository.name }}/studio/frontend/cypress/screenshots
+          path: apps/frappe/studio/frontend/cypress/screenshots
 
       - name: Show bench output
         if: ${{ always() }}
