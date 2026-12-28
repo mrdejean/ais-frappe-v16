@@ -675,6 +675,9 @@ class Page:
 		if error or "exceptionDetails" in result:
 			raise ValueError(f"Invalid URL: {url}")
 		page_origin = result["result"]["value"]
+		if page_origin == "null":
+			# Opaque origins have no credential scope; do not install an interceptor.
+			return
 		header_names = {name.lower() for name in headers}
 
 		def on_request_paused_event(future, response):

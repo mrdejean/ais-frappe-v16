@@ -188,12 +188,19 @@ class TestPreview(IntegrationTestCase):
 	def test_get_preview_from_url_headers_skip_frames_of_a_url_without_origin(self):
 		received = []
 		other = self.start_server(received)
+		# Prove the listener is reachable before testing the opaque-origin frame.
+		get_preview_from_url(f"http://127.0.0.1:{other.server_port}/control")
+		self.assertIn((other.server_port, "/control", None), received)
+		received.clear()
 
-		get_preview_from_url(
+		data = get_preview_from_url(
 			f"data:text/html,<iframe src='http://127.0.0.1:{other.server_port}/frame'></iframe>",
 			headers={"X-Preview-Key": "secret"},
 		)
-		self.assertIn((other.server_port, "/frame", None), received)
+		self.assert_image(data, "JPEG")
+		# Chromium may block an opaque-origin iframe's loopback network request.
+		# If any requests are emitted, none may carry the preview credential.
+		self.assertTrue(all(key is None for _port, _path, key in received), received)
 
 	def test_get_preview_from_url_wait_until_does_not_wait_for_network_idle(self):
 		import time
@@ -278,6 +285,20 @@ class TestPreview(IntegrationTestCase):
 
 class TestPreviewValidation(IntegrationTestCase):
 	"""Format validation raises before Chromium is touched, so it runs everywhere."""
+
+	def test_originless_preview_does_not_install_header_interceptor(self):
+		from unittest.mock import Mock
+
+		from frappe.utils.pdf_generator.page import Page
+
+		page = Page.__new__(Page)
+		page.session = Mock()
+		page.send = Mock(return_value=({"result": {"value": "null"}}, None))
+		url = "data:text/html,<iframe src='http://127.0.0.1:9/frame'></iframe>"
+		page.set_extra_headers_for_origin(url, {"X-Preview-Key": "secret"})
+		page.send.assert_called_once()
+		self.assertEqual(page.send.call_args.args[0], "Runtime.evaluate")
+		page.session.start_listener.assert_not_called()
 
 	def test_wait_until_needs_a_positive_timeout(self):
 		from frappe.utils.preview import get_preview_from_url
