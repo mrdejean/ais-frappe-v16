@@ -3,6 +3,7 @@ import re
 from typing import Literal
 
 import frappe
+from frappe import _
 from frappe.utils.data import cint, cstr
 
 EXECUTABLE_PATHS = {
@@ -50,8 +51,10 @@ def resolve_pdf_generator(print_format=None, pdf_generator: str | None = None) -
 		print_format and print_format.get("pdf_generator") == "wkhtmltopdf"
 	):
 		frappe.throw(
-			"wkhtmltopdf is unavailable in the isolated pdfkit-free prototype. "
-			"Review and migrate Print Settings and the Print Format to Chrome before printing.",
+			_(
+				"wkhtmltopdf is unavailable in the isolated pdfkit-free prototype. "
+				"Review and migrate Print Settings and the Print Format to Chrome before printing."
+			),
 			frappe.ValidationError,
 		)
 	if print_format and uses_beta_renderer(print_format):
@@ -70,8 +73,10 @@ def resolve_pdf_generator(print_format=None, pdf_generator: str | None = None) -
 		)
 	if generator == "wkhtmltopdf":
 		frappe.throw(
-			"wkhtmltopdf is unavailable in the isolated pdfkit-free prototype. "
-			"Review and migrate Print Settings and the Print Format to Chrome before printing.",
+			_(
+				"wkhtmltopdf is unavailable in the isolated pdfkit-free prototype. "
+				"Review and migrate Print Settings and the Print Format to Chrome before printing."
+			),
 			frappe.ValidationError,
 		)
 	if generator == "PlutoPrint" and plutoprint_blockers(print_format):
@@ -246,8 +251,10 @@ def get_print(
 
 		if generator != "chrome":
 			frappe.throw(
-				"The selected PDF renderer did not produce a PDF. Review its trusted app hook; "
-				"this prototype will not silently substitute another renderer.",
+				_(
+					"The selected PDF renderer did not produce a PDF. Review its trusted app hook; "
+					"this prototype will not silently substitute another renderer."
+				),
 				frappe.ValidationError,
 			)
 
@@ -394,8 +401,10 @@ def find_or_download_chromium_executable():
 			if chromium_path := shutil.which(configured_path):
 				return chromium_path
 		frappe.throw(
-			"Configured chromium_path is not an executable. Provision and verify Chromium, "
-			"then set chromium_path before requesting a PDF. No download was attempted.",
+			_(
+				"Configured chromium_path is not an executable. Provision and verify Chromium, "
+				"then set chromium_path before requesting a PDF. No download was attempted."
+			),
 			frappe.ValidationError,
 		)
 
@@ -414,8 +423,10 @@ def find_or_download_chromium_executable():
 	exec_path = Path(chromium_dir).joinpath(*executable_name)
 	if not exec_path.exists():
 		frappe.throw(
-			"Chromium is not provisioned. Install and verify a reviewed Chromium binary, "
-			"then configure chromium_path before requesting a PDF. No download was attempted.",
+			_(
+				"Chromium is not provisioned. Install and verify a reviewed Chromium binary, "
+				"then configure chromium_path before requesting a PDF. No download was attempted."
+			),
 			frappe.ValidationError,
 		)
 	else:

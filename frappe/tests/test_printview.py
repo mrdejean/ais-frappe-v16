@@ -3,6 +3,7 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.doctype.test_doctype import new_doctype
 from frappe.tests import IntegrationTestCase
+from frappe.utils.print_format import report_to_pdf
 from frappe.www.printview import get_html_and_style
 
 EXTRA_TEST_RECORD_DEPENDENCIES = ["User"]
