@@ -77,9 +77,7 @@ class PrintViewTest(IntegrationTestCase):
 		# cancelled doc can't be printed by default
 		self.assertRaises(frappe.PermissionError, frappe.attach_print, doc.doctype, doc.name)
 
-	def test_report_pdf_allows_domains_added_with_ssl_certificate(self):
-		from frappe.utils.pdf import _pdf_bypass_proxy_hosts
-
+	def test_report_pdf_does_not_allow_additional_request_origins(self):
 		domains = [
 			"plain.example.com",
 			{
@@ -88,11 +86,19 @@ class PrintViewTest(IntegrationTestCase):
 				"ssl_certificate_key": "/etc/ssl/secure.key",
 			},
 		]
-		with patch.dict(frappe.conf, {"domains": domains}):
-			bypass_hosts = _pdf_bypass_proxy_hosts()
+		with (
+			patch.dict(frappe.conf, {"domains": domains}),
+			patch("frappe.utils.print_format.get_pdf", return_value=b"pdf") as get_pdf,
+			patch.object(frappe.local, "response", frappe._dict()),
+		):
+			report_to_pdf("<p>Report</p>")
 
-		self.assertIn("plain.example.com", bypass_hosts)
-		self.assertIn("secure.example.com", bypass_hosts)
+		# Alternate-domain metadata must not grant network access to the guarded renderer.
+		options = get_pdf.call_args.args[1]
+		self.assertTrue(options["block-external-requests"])
+		self.assertNotIn("proxy", options)
+		self.assertNotIn("bypass-proxy-for", options)
+		self.assertTrue(get_pdf.call_args.kwargs["smart_shrinking"])
 
 	def test_preview_from_form_values_sees_native_types(self):
 		doctype = new_doctype(

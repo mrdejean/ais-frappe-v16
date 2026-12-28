@@ -137,7 +137,7 @@ jobs:
           if [ "${{ matrix.db }}" != "postgres" ]; then workers_flag="--workers 3"; fi
 
           bench --site test_site run-tests \
-            --app "${{ github.event.repository.name }}" \
+            --app "frappe" \
             $workers_flag \
             --shard "${{ matrix.index }}/${{ inputs.parallel-runs }}" \
             --retries 1 \
@@ -160,7 +160,7 @@ jobs:
               exit 1
             fi
             bench --site test_site run-tests \
-              --app "${{ github.event.repository.name }}" \
+              --app "frappe" \
               --test-service web-server \
               --retries 1 \
               $coverage_flag 2> >(tee -a stderr.log >&2) || status=1
@@ -179,7 +179,7 @@ jobs:
               exit 1
             fi
             bench --site test_site run-tests \
-              --app "${{ github.event.repository.name }}" \
+              --app "frappe" \
               --test-service background-worker \
               --retries 1 \
               $coverage_flag 2> >(tee -a stderr.log >&2) || status=1
@@ -222,6 +222,14 @@ jobs:
           path: ./sites/test-timings-*.json
           if-no-files-found: ignore
           retention-days: 1
+
+      - name: Retain reviewed native renderer proof
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ais-native-renderer-server-${{ matrix.db }}-${{ matrix.index }}
+          path: ${{ runner.temp }}/ais-native-renderer-proof.json
+          if-no-files-found: error
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v6
@@ -267,4 +275,3 @@ jobs:
           if all(r in dopass for r in stati):
             exit(0)
           exit(1)
-

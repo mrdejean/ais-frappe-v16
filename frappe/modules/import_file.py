@@ -3,7 +3,7 @@
 import hashlib
 import os
 
-import orjson
+import meteorjson as orjson
 
 import frappe
 from frappe.model.document import get_controller
