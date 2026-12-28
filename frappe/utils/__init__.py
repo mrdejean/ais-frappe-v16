@@ -21,7 +21,7 @@ from email.header import decode_header, make_header
 from email.utils import formataddr, getaddresses, parseaddr
 from typing import TYPE_CHECKING, Any, Generic, TypeAlias, TypedDict
 
-import orjson
+import meteorjson as orjson
 
 from frappe.deprecation_dumpster import (
 	get_gravatar,

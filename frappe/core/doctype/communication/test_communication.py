@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 from datetime import timedelta
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.communication.communication import Communication, get_emails, parse_email
@@ -338,6 +339,27 @@ class TestCommunication(IntegrationTestCase):
 		finally:
 			frappe.set_user("Administrator")
 			lh.delete()
+
+	def test_website_user_cannot_email_even_with_document_permission(self):
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "comm-website-permission@example.com",
+				"first_name": "Website",
+				"user_type": "Website User",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(user.delete)
+		self.addCleanup(frappe.set_user, frappe.session.user)
+		frappe.set_user(user.name)
+		with (
+			patch.object(frappe, "has_permission", return_value=True),
+			patch("frappe.core.doctype.communication.email._make") as create,
+			self.assertRaises(frappe.PermissionError),
+		):
+			make(doctype="User", name=user.name, send_email=True, recipients="recipient@example.com")
+		create.assert_not_called()
 
 	def test_make_without_reference_requires_create_permission(self):
 		user = frappe.get_doc(

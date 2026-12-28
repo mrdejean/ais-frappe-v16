@@ -23,7 +23,7 @@ dependencies = [
     # We depend on internal attributes,
     # do NOT add loose requirements on PyMySQL versions.
     "PyMySQL==1.1.2",
-    "pypdf==7.0.1",
+    "pypdf==7.4.2",
     "PyPika @ git+https://github.com/frappe/pypika@7ef6e40215d46cd531e8c4e58650b84c11abbd04",
     "mysqlclient==2.2.7",
     "PyQRCode~=1.2.1",
@@ -55,7 +55,8 @@ dependencies = [
     "oauthlib~=4.0.0",
     "openpyxl~=3.1.5",
     "xlsxwriter~=3.2.9",
-    "orjson~=3.11.5",
+    # Temporary API-compatible security fork; reassess before support ends 2027-05-31.
+    "meteorjson==3.13.0",
     "passlib~=1.7.4",
     "phonenumbers~=9.0.23",
     "premailer~=3.10.0",

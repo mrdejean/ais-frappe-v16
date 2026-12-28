@@ -749,6 +749,8 @@ class TestPrivateWorkspacesReachTheirOwner(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "Workspace", doc.name, force=True, ignore_missing=True)
+		# Clean up as the fixture creator before deleting the page, not as the last sidebar reader.
+		self.addCleanup(self.as_user, frappe.session.user)
 		return doc
 
 	def items_for(self, user):

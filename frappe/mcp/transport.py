@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-import orjson
+import meteorjson as orjson
 from werkzeug.wrappers import Request, Response
 
 import frappe
