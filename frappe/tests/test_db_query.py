@@ -717,14 +717,10 @@ class TestDBQuery(IntegrationTestCase):
 			self.assertTrue(frappe.has_permission("Nested DocType", "read"))
 			data = DatabaseQuery("Nested DocType").execute()
 
-		# the permitted root and all descendants should be accessible
-		self.assertIn({"name": "Level 1 A"}, data)
-		self.assertIn({"name": "Level 2 A"}, data)
-		self.assertIn({"name": "Level 3 A"}, data)
-
-		# the other branch must remain inaccessible
-		self.assertNotIn({"name": "Level 1 B"}, data)
-		self.assertNotIn({"name": "Level 2 B"}, data)
+		# Both the node and its parent link are subject to user permissions.
+		# Level 1 A links to the ungranted Root, whereas its descendants have
+		# permitted parents. Neither the ancestor nor the other branch may leak.
+		self.assertCountEqual(data, [{"name": "Level 2 A"}, {"name": "Level 3 A"}])
 
 	def test_filter_sanitizer(self):
 		self.assertRaises(
