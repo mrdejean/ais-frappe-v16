@@ -154,7 +154,8 @@ def _chrome_options(options, smart_shrinking=False):
 	unsupported = set(result) - allowed
 	if unsupported:
 		raise frappe.ValidationError(
-			"Unsupported PDF options for Chromium: " + ", ".join(sorted(str(option) for option in unsupported))
+			"Unsupported PDF options for Chromium: "
+			+ ", ".join(sorted(str(option) for option in unsupported))
 		)
 	if result.get("encoding") not in (None, "", "utf-8", "UTF-8"):
 		raise frappe.ValidationError("Chromium PDF HTML must use UTF-8")
